@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -126,7 +125,24 @@ header{position:fixed;top:0;left:0;right:0;z-index:1000;padding:calc(env(safe-ar
 .spin{width:44px;height:44px;border:4px solid var(--rh);border-top-color:var(--pri);border-radius:50%;animation:sp 1s linear infinite;margin-bottom:16px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .lerr{color:var(--dg);font-size:.85rem;margin-top:10px;display:none;text-align:center;padding:0 20px;max-width:400px;line-height:1.5}
+.lkey{display:none;flex-direction:column;gap:12px;width:min(320px,86vw);margin-top:6px}
+.lkey input{min-height:48px;padding:12px 14px;border-radius:12px;border:1px solid var(--ln);background:var(--row);color:var(--tx);font-size:16px}
+.lkey button{min-height:48px;border-radius:14px;border:0;background:var(--pri);color:var(--pc);font-weight:700;font-size:.95rem}
 .lretry{display:none;margin-top:16px;min-height:44px;padding:0 22px;border-radius:14px;border:1px solid var(--ln);background:var(--card);font-weight:600}
+.srch{display:flex;align-items:center;gap:8px;background:var(--row);border:1px solid var(--ln);border-radius:14px;padding:0 12px;min-height:48px;color:var(--mu)}
+.srch:focus-within{outline:2px solid var(--pri)}
+.srch input{flex:1;min-width:0;border:0;background:none;color:var(--tx);font-size:16px;min-height:46px}
+.srch input:focus,.srch input:focus-visible{outline:none}
+.mnav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mnav .ib{background:var(--row)}
+.mlabel{flex:1;min-height:44px;border:0;background:none;font-size:1.05rem;font-weight:700;border-radius:12px}
+.dh{display:flex;justify-content:space-between;align-items:baseline;padding:10px 2px 0;font-size:.78rem;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
+.dh:first-child{padding-top:2px}
+.chips.tight{margin-bottom:0}
+.more{min-height:48px;border-radius:14px;border:1px dashed var(--ln);background:none;color:var(--pri);font-weight:600;font-size:.9rem;width:100%}
+.cpy{width:44px;height:44px;border-radius:12px;background:var(--card);border:1px solid var(--ln);display:flex;align-items:center;justify-content:center;color:var(--mu);flex-shrink:0;transition:transform .15s}
+.cpy:active{transform:scale(.92)}
+.mp{display:none}.mp.active{display:flex}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -145,13 +161,22 @@ header{position:fixed;top:0;left:0;right:0;z-index:1000;padding:calc(env(safe-ar
 <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></symbol>
 <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6"/></symbol>
 <symbol id="i-house" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
 </svg>
 
 <div id="loader">
   <div class="spin"></div>
   <div style="font-weight:600" id="loader-text">Syncing with Google Sheets...</div>
   <div class="lerr" id="loader-error"></div>
+  <form class="lkey" id="key-form" autocomplete="off">
+    <input type="password" id="key-input" placeholder="Access key" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button type="submit">Unlock</button>
+  </form>
   <button class="lretry" id="loader-retry" onclick="location.reload()">Retry</button>
+  <button class="lretry" id="loader-reset" onclick="resetApp()">Reset app cache</button>
 </div>
 
 <header>
@@ -223,15 +248,42 @@ header{position:fixed;top:0;left:0;right:0;z-index:1000;padding:calc(env(safe-ar
   </div>
 
   <div class="tab-pane" id="more-section" style="flex-direction:column;gap:16px">
-    <div class="card">
-      <div class="ch"><div class="ct">Generic Records</div><div class="ct m" id="total-records">₱0.00</div></div>
-      <div class="cc"><button class="add" onclick="openEntryModal('records')">Add Record</button><div class="list" id="records-body"></div></div>
+    <div class="seg" id="more-seg" role="tablist">
+      <button class="active" onclick="switchMore('records',this)">Records</button>
+      <button onclick="switchMore('accounts',this)">Accounts</button>
+      <button onclick="switchMore('logs',this)">Logs</button>
     </div>
-    <div class="card">
+
+    <div class="card mp active" id="more-records">
+      <div class="ch"><div class="ct">Records</div><div class="ct m" id="total-records">₱0.00</div></div>
+      <div class="cc">
+        <button class="add" onclick="openEntryModal('records')">Add Record</button>
+        <div class="srch"><svg class="i"><use href="#i-search"/></svg><input type="search" id="rec-q" placeholder="Search all records" oninput="recSearch(this.value)" autocomplete="off" enterkeyhint="search" aria-label="Search records"></div>
+        <div class="mnav" id="rec-nav">
+          <button class="ib" onclick="recMonth(-1)" aria-label="Previous month"><svg class="i"><use href="#i-left"/></svg></button>
+          <button class="mlabel" id="rec-month-label" onclick="recToday()" title="Jump to this month">Month</button>
+          <button class="ib" onclick="recMonth(1)" aria-label="Next month"><svg class="i"><use href="#i-right"/></svg></button>
+        </div>
+        <div class="chips tight" id="rec-cyc">
+          <button class="chipb active" data-c="all" onclick="setRecCycle('all')">All</button>
+          <button class="chipb" data-c="15" onclick="setRecCycle('15')">1st-15th</button>
+          <button class="chipb" data-c="30" onclick="setRecCycle('30')">16th-end</button>
+        </div>
+        <div class="row mu sm" id="rec-meta"></div>
+        <div class="list" id="records-body"></div>
+      </div>
+    </div>
+
+    <div class="card mp" id="more-accounts">
       <div class="ch"><div class="ct">Saved Accounts</div></div>
-      <div class="cc"><button class="add" onclick="openEntryModal('accounts')">Add Account</button><div class="list" id="accounts-body"></div></div>
+      <div class="cc">
+        <button class="add" onclick="openEntryModal('accounts')">Add Account</button>
+        <div class="srch" id="acc-search" style="display:none"><svg class="i"><use href="#i-search"/></svg><input type="search" id="acc-q" placeholder="Search accounts" oninput="accSearch(this.value)" autocomplete="off" enterkeyhint="search" aria-label="Search accounts"></div>
+        <div class="list" id="accounts-body"></div>
+      </div>
     </div>
-    <div class="card">
+
+    <div class="card mp" id="more-logs">
       <div class="ch"><div class="ct">Activity Logs</div></div>
       <div class="cc"><div class="list" id="history-container"></div></div>
     </div>
@@ -297,6 +349,15 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbzWvxmpmYShr0UpkxTCZObK
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const use = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
+
+/* Surface any hidden error on the loader instead of showing a blank screen */
+window.addEventListener('error', e => { if ($('loader').style.display !== 'none') showLoadError('Script error: ' + (e.message || 'unknown') + (e.lineno ? ' (line ' + e.lineno + ')' : '')); });
+window.addEventListener('unhandledrejection', e => { if ($('loader').style.display !== 'none') showLoadError('Error: ' + ((e.reason && e.reason.message) || e.reason)); });
+
+/* ---------- PWA: service worker ---------- */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW registration failed:', e)); });
+}
 
 /* ---------- Theme ---------- */
 function updateThemeIcon() {
@@ -375,13 +436,33 @@ const snap = () => JSON.stringify(appData);
 /* ---------- API layer (GitHub Pages <-> Apps Script web app) ---------- */
 const TOKEN_KEY = 'finTrackerToken';
 
-function getToken() {
-  let t = localStorage.getItem(TOKEN_KEY);
-  if (!t) {
-    t = (window.prompt('Enter your access key') || '').trim();
-    if (t) localStorage.setItem(TOKEN_KEY, t);
-  }
-  return t || '';
+function getToken() { return localStorage.getItem(TOKEN_KEY) || ''; }
+
+function askForKey() {
+  return new Promise(resolve => {
+    const spin = document.querySelector('.spin'), f = $('key-form'), inp = $('key-input');
+    $('loader-text').innerText = 'Enter your access key';
+    spin.style.display = 'none'; f.style.display = 'flex';
+    setTimeout(() => inp.focus(), 50);
+    f.onsubmit = e => {
+      e.preventDefault();
+      const v = inp.value.trim(); if (!v) return;
+      localStorage.setItem(TOKEN_KEY, v);
+      f.style.display = 'none'; spin.style.display = 'block';
+      $('loader-text').innerText = 'Syncing with Google Sheets...';
+      resolve(v);
+    };
+  });
+}
+
+async function resetApp() {
+  try {
+    const regs = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(regs.map(r => r.unregister()));
+    const keys = await caches.keys();
+    await Promise.all(keys.map(k => caches.delete(k)));
+  } catch (e) { console.warn(e); }
+  location.reload();
 }
 
 async function readJson(res) {
@@ -396,8 +477,13 @@ async function readJson(res) {
 }
 
 async function apiGet() {
-  const res = await fetch(`${GAS_URL}?token=${encodeURIComponent(getToken())}`);
-  return (await readJson(res)).data;
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 25000);
+  try {
+    const res = await fetch(`${GAS_URL}?token=${encodeURIComponent(getToken())}`, { signal: ctl.signal });
+    return (await readJson(res)).data;
+  } catch (e) {
+    throw e.name === 'AbortError' ? new Error('Request timed out') : e;
+  } finally { clearTimeout(to); }
 }
 
 async function apiSave(data) {
@@ -416,6 +502,8 @@ const defaultData = { userName: 'User', profilePic: '', borrowed: [], income: []
 let appData = JSON.parse(JSON.stringify(defaultData));
 
 function showLoadError(msg) {
+  $('key-form').style.display = 'none';
+  $('loader-reset').style.display = 'inline-block';
   const e = $('loader-error');
   e.innerText = msg; e.style.display = 'block';
   document.querySelector('.spin').style.display = 'none';
@@ -428,6 +516,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     showLoadError('Set GAS_URL in index.html to your Apps Script Web App URL (ending in /exec).');
     return;
   }
+  if (!getToken()) await askForKey();
   try {
     const serverData = await apiGet();
     if (serverData) {
@@ -606,26 +695,130 @@ function renderExpenses() {
     <div class="list">${groups[g].items.map(i => `<div class="dr" onclick="openEntryModal('expenses',${i.id})"><div class="row"><div class="t">${esc(i.name)}</div><div class="m" style="font-weight:700">${fmt(i.a)}</div></div></div>`).join('')}</div></div>`).join('');
 }
 
+/* ---- More tab: sub-tabs, chunked lists ---- */
+const PAGE = 50;
+const lim = { rec: PAGE, acc: PAGE, log: 25 };
+const MONTHS_FULL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const WEEKDAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const thisMonthKey = () => getTodayYMD().slice(0, 7);
+const recState = { month: thisMonthKey(), q: '', cyc: 'all' };
+let accQ = '';
+
+const rDate = r => { const s = String(r.date || ''); return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : (s ? formatToYMD(s) : ''); };
+const monthLabel = k => { const [y, m] = k.split('-'); return `${MONTHS_FULL[+m - 1]} ${y}`; };
+function shiftMonth(k, n) {
+  const [y, m] = k.split('-').map(Number), d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+function dayLabel(d) {
+  if (!d) return 'No date';
+  const t = new Date(), today = ymd(t), y = new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1);
+  if (d === today) return 'Today';
+  if (d === ymd(y)) return 'Yesterday';
+  const x = parseLocalDate(d);
+  return `${WEEKDAYS[x.getDay()]}, ${MONTHS[x.getMonth()]} ${x.getDate()}` + (x.getFullYear() !== t.getFullYear() ? `, ${x.getFullYear()}` : '');
+}
+const moreBtn = (kind, left) => `<button class="more" onclick="showMore('${kind}')">Show more (${left} left)</button>`;
+
+function switchMore(name, btn) {
+  btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.mp').forEach(p => p.classList.toggle('active', p.id === 'more-' + name));
+}
+function showMore(kind) {
+  lim[kind] += kind === 'log' ? 25 : PAGE;
+  if (kind === 'rec') renderRecords(); else if (kind === 'acc') renderAccounts(); else renderHistory();
+}
+
+/* Records */
+function updateCycChips() { document.querySelectorAll('#rec-cyc .chipb').forEach(c => c.classList.toggle('active', c.dataset.c === recState.cyc)); }
+function setRecCycle(c) { recState.cyc = c; lim.rec = PAGE; updateCycChips(); renderRecords(); }
+function recMonth(n) { recState.month = shiftMonth(recState.month, n); lim.rec = PAGE; renderRecords(); }
+function recToday() { recState.month = thisMonthKey(); lim.rec = PAGE; renderRecords(); }
+function recSearch(v) { recState.q = v; lim.rec = PAGE; renderRecords(); }
+function focusRecordMonth(date) {
+  if (!/^\d{4}-\d{2}/.test(String(date || ''))) return;
+  recState.month = String(date).slice(0, 7); recState.q = ''; recState.cyc = 'all'; lim.rec = PAGE;
+  $('rec-q').value = ''; updateCycChips();
+}
+
 function renderRecords() {
-  let t = 0;
-  if (!appData.records.length) { $('records-body').innerHTML = empty('No general records yet.'); $('total-records').innerText = fmt(0); return; }
-  $('records-body').innerHTML = sortDesc(appData.records).map(i => {
-    t += i.amount;
-    return `<div class="dr" onclick="openEntryModal('records',${i.id})"><div class="row"><div><div class="t">${esc(i.name)}</div><div class="mu sm" style="margin-top:3px">${displayDate(i.date)}</div></div><div class="m" style="font-weight:700">${fmt(i.amount)}</div></div></div>`;
-  }).join('');
-  $('total-records').innerText = fmt(t);
+  const q = recState.q.trim().toLowerCase(), searching = !!q, curMonth = thisMonthKey();
+  $('rec-nav').style.display = searching ? 'none' : 'flex';
+  $('rec-month-label').innerText = monthLabel(recState.month);
+
+  const list = appData.records.filter(r => {
+    const d = rDate(r);
+    if (searching) { if (!String(r.name || '').toLowerCase().includes(q)) return false; }
+    else if ((d ? d.slice(0, 7) : curMonth) !== recState.month) return false;
+    if (recState.cyc !== 'all') {
+      if (!d) return false;
+      const day = +d.slice(8, 10);
+      if (recState.cyc === '15' ? day > 15 : day <= 15) return false;
+    }
+    return true;
+  }).sort((a, b) => rDate(b).localeCompare(rDate(a)) || (b.id || 0) - (a.id || 0));
+
+  const dayTotals = {}; let total = 0;
+  list.forEach(r => { const d = rDate(r), a = Number(r.amount) || 0; dayTotals[d] = (dayTotals[d] || 0) + a; total += a; });
+  $('total-records').innerText = fmt(total);
+  $('rec-meta').innerHTML = `<span>${list.length} ${list.length === 1 ? 'record' : 'records'}</span><span>${searching ? 'across all months' : monthLabel(recState.month)}</span>`;
+
+  const box = $('records-body');
+  if (!list.length) {
+    box.innerHTML = empty(searching ? 'No matching records.' : !appData.records.length ? 'No general records yet.' : `No records in ${monthLabel(recState.month)}.`);
+    return;
+  }
+  const shown = list.slice(0, lim.rec); let html = '', last = null;
+  shown.forEach(r => {
+    const d = rDate(r);
+    if (d !== last) { html += `<div class="dh"><span>${dayLabel(d)}</span><span class="m">${fmt(dayTotals[d])}</span></div>`; last = d; }
+    html += `<div class="dr" onclick="openEntryModal('records',${r.id})"><div class="row"><div class="t">${esc(r.name)}</div><div class="m" style="font-weight:700">${fmt(r.amount)}</div></div></div>`;
+  });
+  if (list.length > shown.length) html += moreBtn('rec', list.length - shown.length);
+  box.innerHTML = html;
 }
 
+/* Accounts */
+const maskAcc = d => { const s = String(d == null ? '' : d).trim(), t = s.replace(/\s+/g, ''); return t.length <= 4 ? s : '•••• ' + t.slice(-4); };
+function accSearch(v) { accQ = v; lim.acc = PAGE; renderAccounts(); }
+function copyAcc(ev, id) {
+  ev.stopPropagation();
+  const a = appData.accounts.find(x => x.id == id); if (!a) return;
+  const text = String(a.details == null ? '' : a.details);
+  const done = () => bubble('Copied', 'var(--ok)', 1500);
+  const fallback = () => {
+    const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); done(); } catch (e) { bubble('Copy failed', 'var(--dg)', 2000); }
+    t.remove();
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(fallback); else fallback();
+}
 function renderAccounts() {
-  $('accounts-body').innerHTML = appData.accounts.length
-    ? sortDesc(appData.accounts).map(i => `<div class="dr" onclick="openEntryModal('accounts',${i.id})"><div class="t">${esc(i.name)}</div><div class="amt mu sm">${esc(i.details)}</div></div>`).join('')
-    : empty('No accounts saved.');
+  const q = accQ.trim().toLowerCase(), box = $('accounts-body');
+  $('acc-search').style.display = appData.accounts.length > 5 || q ? 'flex' : 'none';
+  if (!appData.accounts.length) { box.innerHTML = empty('No accounts saved.'); return; }
+  const list = [...appData.accounts]
+    .filter(a => !q || String(a.name || '').toLowerCase().includes(q) || String(a.details || '').toLowerCase().includes(q))
+    .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+  if (!list.length) { box.innerHTML = empty('No matching accounts.'); return; }
+  const shown = list.slice(0, lim.acc);
+  box.innerHTML = shown.map(a => `<div class="dr" onclick="openEntryModal('accounts',${a.id})"><div class="row">
+      <div class="grow"><div class="t">${esc(a.name)}</div><div class="amt mu sm" style="margin-top:3px">${esc(maskAcc(a.details))}</div></div>
+      <button class="cpy" onclick="copyAcc(event,${a.id})" aria-label="Copy account number">${use('copy')}</button></div></div>`).join('')
+    + (list.length > shown.length ? moreBtn('acc', list.length - shown.length) : '');
 }
 
+/* Logs */
 function renderHistory() {
-  $('history-container').innerHTML = sortDesc(appData.history).slice(0, 10).map(h => `
+  const all = sortDesc(appData.history), box = $('history-container');
+  if (!all.length) { box.innerHTML = empty('No recent logs.'); return; }
+  const shown = all.slice(0, lim.log);
+  box.innerHTML = shown.map(h => `
     <div class="dr" onclick="openEntryModal('history',${h.id})"><div class="row"><div><div class="t">${esc(h.catName)}</div><div class="mu sm" style="margin-top:3px">${displayDate(h.date)}</div></div>
-    <div class="m ${h.amount > 0 ? 'positive' : 'negative'}" style="font-weight:700">${h.amount > 0 ? '+' : ''}${fmt(h.amount)}</div></div></div>`).join('') || empty('No recent logs.');
+    <div class="m ${h.amount > 0 ? 'positive' : 'negative'}" style="font-weight:700">${h.amount > 0 ? '+' : ''}${fmt(h.amount)}</div></div></div>`).join('')
+    + (all.length > shown.length ? moreBtn('log', all.length - shown.length) : '');
 }
 
 function renderAll() { renderBorrowed(); renderIncome(); renderAccounts(); renderExpenses(); renderRecords(); renderHistory(); renderSpendingStatus(); }
@@ -688,6 +881,7 @@ function saveEntry() {
   }
   if (id) { const i = appData[category].findIndex(x => x.id == id); if (i > -1) appData[category][i] = { ...appData[category][i], ...d }; }
   else appData[category].push({ id: Date.now(), ...d });
+  if (category === 'records') focusRecordMonth(d.date);
   saveData(); rerender(category); closeModal('entry-modal'); showStatus('Entry saved', before);
 }
 
