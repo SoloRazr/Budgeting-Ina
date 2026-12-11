@@ -1,7 +1,8 @@
 // Bump this when you change index.html so installed copies pick up the update
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL_CACHE = 'ina-shell-' + VERSION;
 const FONT_CACHE = 'ina-fonts-v1';
+const cacheable = res => res && res.ok && !res.redirected && res.type === 'basic';
 const SHELL = [
   './',
   './index.html',
@@ -12,7 +13,7 @@ const SHELL = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(SHELL_CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(SHELL_CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -49,10 +50,9 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req).then(res => {
-        const copy = res.clone();
-        caches.open(SHELL_CACHE).then(c => c.put('./index.html', copy));
+        if (cacheable(res)) { const copy = res.clone(); caches.open(SHELL_CACHE).then(c => c.put('./index.html', copy)); }
         return res;
-      }).catch(() => caches.match('./index.html'))
+      }).catch(() => caches.match('./index.html').then(r => r || Response.error()))
     );
     return;
   }
@@ -61,7 +61,7 @@ self.addEventListener('fetch', e => {
   e.respondWith(
     caches.match(req).then(hit => {
       const net = fetch(req).then(res => {
-        if (res.ok) caches.open(SHELL_CACHE).then(c => c.put(req, res.clone()));
+        if (cacheable(res)) caches.open(SHELL_CACHE).then(c => c.put(req, res.clone()));
         return res;
       }).catch(() => hit);
       return hit || net;
