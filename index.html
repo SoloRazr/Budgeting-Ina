@@ -697,7 +697,8 @@ function renderExpenses() {
 
 /* ---- More tab: sub-tabs, chunked lists ---- */
 const PAGE = 50;
-const lim = { rec: PAGE, acc: PAGE, log: 25 };
+const LOG_PREVIEW = 7;
+const lim = { rec: PAGE, acc: PAGE, log: LOG_PREVIEW };
 const MONTHS_FULL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const WEEKDAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const thisMonthKey = () => getTodayYMD().slice(0, 7);
@@ -726,7 +727,7 @@ function switchMore(name, btn) {
   document.querySelectorAll('.mp').forEach(p => p.classList.toggle('active', p.id === 'more-' + name));
 }
 function showMore(kind) {
-  lim[kind] += kind === 'log' ? 25 : PAGE;
+  if (kind === 'log') lim.log = Infinity; else lim[kind] += PAGE;
   if (kind === 'rec') renderRecords(); else if (kind === 'acc') renderAccounts(); else renderHistory();
 }
 
@@ -818,8 +819,11 @@ function renderHistory() {
   box.innerHTML = shown.map(h => `
     <div class="dr" onclick="openEntryModal('history',${h.id})"><div class="row"><div><div class="t">${esc(h.catName)}</div><div class="mu sm" style="margin-top:3px">${displayDate(h.date)}</div></div>
     <div class="m ${h.amount > 0 ? 'positive' : 'negative'}" style="font-weight:700">${h.amount > 0 ? '+' : ''}${fmt(h.amount)}</div></div></div>`).join('')
-    + (all.length > shown.length ? moreBtn('log', all.length - shown.length) : '');
+    + (all.length > shown.length
+        ? `<button class="more" onclick="showMore('log')">View more (${all.length - shown.length} left)</button>`
+        : all.length > LOG_PREVIEW ? `<button class="more" onclick="collapseLogs()">Show less</button>` : '');
 }
+function collapseLogs() { lim.log = LOG_PREVIEW; renderHistory(); }
 
 function renderAll() { renderBorrowed(); renderIncome(); renderAccounts(); renderExpenses(); renderRecords(); renderHistory(); renderSpendingStatus(); }
 
