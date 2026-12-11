@@ -1,5 +1,5 @@
 // Bump this when you change index.html so installed copies pick up the update
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL_CACHE = 'ina-shell-' + VERSION;
 const FONT_CACHE = 'ina-fonts-v1';
 const cacheable = res => res && res.ok && !res.redirected && res.type === 'basic';
