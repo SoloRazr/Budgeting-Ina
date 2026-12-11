@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -18,6 +19,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <script>
+document.documentElement.setAttribute('data-theme', localStorage.getItem('finTrackerTheme') || 'dark');
+if (localStorage.getItem('finTrackerPrivacy') === 'true') document.documentElement.classList.add('privacy');
+</script>
 <style>
 :root{--bg:#0d1117;--card:#161b22;--tx:#f0f6fc;--mu:#9aa4b0;--pri:#2f81f7;--pc:#fff;--dg:#f85149;--ok:#3fb950;--wn:#d29922;--hb:rgba(13,17,23,.88);--row:#1c2128;--rh:#262c36;--ln:rgba(255,255,255,.1)}
 [data-theme=light]{--bg:#f0f2f5;--card:#fff;--tx:#1c1e21;--mu:#57606a;--pri:#0969da;--dg:#cf222e;--ok:#1a7f37;--wn:#9a6700;--hb:rgba(240,242,245,.9);--row:#f3f4f6;--rh:#e5e7eb;--ln:rgba(15,23,42,.12)}
